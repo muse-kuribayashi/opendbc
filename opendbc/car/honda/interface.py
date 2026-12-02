@@ -285,6 +285,21 @@ class CarInterface(CarInterfaceBase):
     if candidate == CAR.HONDA_PILOT_4G:
       CarControllerParams.BOSCH_GAS_LOOKUP_V = [0, 2200]
 
+    if candidate == CAR.HONDA_NBOX_2G:
+      # Local mod (2026-12-02): gentler gas table, N-BOX only.
+      # Deadband to 0.3 m/s^2 (coast instead of gas/brake flapping near zero),
+      # softer mid-range slope, lower top (1300) for a calmer maximum acceleration.
+      CarControllerParams.BOSCH_GAS_LOOKUP_BP = [0.0, 0.3, 1.2, 2.0]
+      CarControllerParams.BOSCH_GAS_LOOKUP_V = [0, 0, 450, 1300]
+
+      # Local mod (2026-12-02): lateral PID, N-BOX only. Measured basis: slow lag-dominated
+      # error at low speed (see tuning README); soften P bursts, slow the integrator,
+      # give the feedforward a real share at speed so steady curve demand is not
+      # carried by the error term alone.
+      ret.lateralTuning.pid.kpV = [0.5]
+      ret.lateralTuning.pid.kiV = [0.12]
+      ret.lateralTuning.pid.kf = 0.0003
+
     # These cars use alternate user brake msg (0x1BE)
     if 0x1BE in fingerprint[CAN.pt] and candidate in HONDA_BOSCH:
       ret.flags |= HondaFlags.BOSCH_ALT_BRAKE.value

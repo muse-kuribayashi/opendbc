@@ -319,6 +319,12 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
           # limit gas ramp to 60 units per frame, matches stock.  Higher sometimes causes powertrain to ignore gas command.
           max_gas = max(60, self.bosch_last_gas + 60)
           self.gas = min(self.gas, max_gas)
+          # Local mod (2026-12-02): smooth gas release, N-BOX only (tip-out smoothing).
+          # Downward step of the raw gas value is capped at 20 units per send (50 Hz).
+          # BRAKE_REQUEST is derived from gas_pedal_force in hondacan, not from this
+          # value, and the gas command is ignored while braking -> no brake delay.
+          if self.CP.carFingerprint == CAR.HONDA_NBOX_2G:
+            self.gas = max(self.gas, self.bosch_last_gas - 20)
           self.bosch_last_gas = self.gas
 
           stopping = actuators.longControlState == LongCtrlState.stopping
