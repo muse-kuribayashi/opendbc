@@ -4,6 +4,7 @@ from collections import defaultdict
 from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs, DT_CTRL
 from opendbc.car.common.conversions import Conversions as CV
+from opendbc.car.honda.eps_lockout_guard import EpsLockoutGuard
 from opendbc.car.honda.hondacan import CanBus
 from opendbc.car.honda.values import CAR, DBC, STEER_THRESHOLD, HONDA_BOSCH, HONDA_BOSCH_ALT_RADAR, HONDA_BOSCH_CANFD, \
                                                  HONDA_NIDEC_ALT_SCM_MESSAGES, HONDA_BOSCH_RADARLESS, HONDA_BOSCH_TJA_CONTROL, \
@@ -37,6 +38,9 @@ class CarState(CarStateBase, CarStateExt):
       self.car_state_scm_msg = "SCM_BUTTONS"
 
     self.brake_error_msg = "HYBRID_BRAKE_ERROR" if CP.flags & HondaFlags.HYBRID else "STANDSTILL"
+
+    # Muse Pilot for N-BOX: EPS ロックアウトエピソードのガードは N-BOX 限定で有効化する
+    self.eps_lockout_guard = EpsLockoutGuard() if CP.carFingerprint == CAR.HONDA_NBOX_2G else None
 
     self.steer_status_values = defaultdict(lambda: "UNKNOWN", can_define.dv["STEER_STATUS"]["STEER_STATUS"])
 
@@ -134,6 +138,14 @@ class CarState(CarStateBase, CarStateExt):
     if (self.CP.carFingerprint == CAR.ACURA_MDX_4G) and (steer_status == "TJA_LOW_SPEED_LOCKOUT"):
       ret.steerFaultPermanent = False
       ret.steerFaultTemporary = False
+
+    # Muse Pilot for N-BOX: 走行速度域で EPS が操舵を受け付けない状態 (STEER_STATUS 2/3) が
+    # 持続したら一時故障として扱い、操舵要求を落とす。状態 3 は上記の既存判定では故障に
+    # ならず、要求を出し続けると約 60 秒後に FAULT_1 がラッチした実測がある (2026-12-01 / 2026-12-03)。
+    # 閾値の根拠と状態機械は eps_lockout_guard.py を参照。
+    if self.eps_lockout_guard is not None:
+      if self.eps_lockout_guard.update(steer_status, ret.vEgo, DT_CTRL):
+        ret.steerFaultTemporary = True
 
     # All Honda EPS cut off slightly above standstill, some much higher
     # Don't alert in the near-standstill range, but alert for per-vehicle configured minimums above that
