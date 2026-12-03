@@ -1,3 +1,5 @@
+import numpy as np
+
 from opendbc.car import CanBusBase
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.honda.values import (CAR, HondaFlags, HONDA_BOSCH, HONDA_BOSCH_ALT_RADAR, HONDA_BOSCH_RADARLESS,
@@ -77,10 +79,20 @@ def create_brake_command(packer, CAN, apply_brake, pump_on, pcm_override, pcm_ca
   return packer.make_can_msg("BRAKE_COMMAND", CAN.pt, values)
 
 
-def create_acc_commands(packer, CAN, enabled, active, accel, gas, stopping_counter, CP, gas_force):
+def create_acc_commands(packer, CAN, enabled, active, accel, gas, stopping_counter, CP, gas_force, v_ego):
 
   commands = []
   min_gas_accel = CarControllerParams.BOSCH_GAS_LOOKUP_BP[0]
+  if CP.carFingerprint == CAR.HONDA_NBOX_2G:
+    # Local mod (DRAFT, prep/longitudinal-next): speed-dependent gas/brake switch point,
+    # ported from upstream opendbc PR #2342 (Honda: Bosch stopsign/stoplight fixes).
+    # Upstream raises the threshold to +0.01 below 5 m/s so brakes can be commanded from
+    # 0 m/s^2 for full stops, and keeps BOSCH_GAS_LOOKUP_BP[0] above 10 m/s. For the N-BOX
+    # the lookup already starts at 0.0, so the low-speed end stays 0.0 (braking from
+    # 0 m/s^2, current behavior) and the high-speed end drops to -0.2 m/s^2 instead:
+    # mild decel requests at speed then coast (gas interp clamps to 0, BRAKE_REQUEST
+    # stays off) instead of flipping the brake request bit around 0 accel commands.
+    min_gas_accel = float(np.interp(v_ego, [5.0, 10.0], [0.0, -0.2]))
 
   control_on = 5 if enabled else 0
   gas_command = gas if active and gas_force > min_gas_accel else -30000
