@@ -172,10 +172,10 @@ class CAR(Platforms):
     [
       HondaCarDocs("Honda N-Box 2018", "All", min_steer_speed=5.),
     ],
-    # mass: 890 は最軽量の素の G (FF) の公式値だった。実車は 2020 Custom ターボ (FF) で
-    # 公式諸元は 930 kg 級。ただし正確なグレード (Lターボ / EXターボ) が未確定のため
-    # 930 は仮置きとし、車検証の車両重量で最終確定する (2026-12-03, rebuild-package)。
-    CarSpecs(mass=930., wheelbase=2.520, steerRatio=18.64),
+    # mass: 890 は最軽量の素の G (FF) の公式値だった。実車は 2020 Custom ターボ (FF)。
+    # 2026-12-03 車検証で確定: 車両重量 930 kg、前軸重 560 kg / 後軸重 370 kg。
+    # centerToFrontRatio = 後軸重/車両重量 = 370/930 = 0.398 (既定 0.5 は実態と不一致)。
+    CarSpecs(mass=930., wheelbase=2.520, steerRatio=18.64, centerToFrontRatio=0.398),
     {Bus.pt: 'acura_rdx_2020_can_generated'},
   )
   HONDA_ACCORD = HondaBoschPlatformConfig(
