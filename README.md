@@ -34,7 +34,7 @@
 
 ## 更新の仕組み
 
-- 本体の openpilot フォーク（muse-kuribayashi/openpilot）が、このリポジトリの `sp-honda-202607` を submodule として参照する。ここへコミットを送り、openpilot 側の参照を進めれば、本体が更新として取り込む。
+- 本体の openpilot フォーク（muse-kuribayashi/openpilot）が、このリポジトリの `mp-nbox-202612` を submodule として参照する。ここへコミットを送り、openpilot 側の参照を進めれば、本体が更新として取り込む。
 - **注意（CarParams の控え）**：values.py や interface.py のように車両設定に効く変更は、本体側の控え（`/data/params/d/CarParams*`）を消して再起動しないと実車に反映されない。
 - このリポジトリ単体の文書変更（この README など）は、本体の動作には影響しない。
 
