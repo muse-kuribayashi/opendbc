@@ -148,6 +148,12 @@ class CarControlSP:
   leadOne: 'LeadData' = field(default_factory=lambda: LeadData())
   leadTwo: 'LeadData' = field(default_factory=lambda: LeadData())
   intelligentCruiseButtonManagement: 'IntelligentCruiseButtonManagement' = field(default_factory=lambda: IntelligentCruiseButtonManagement())
+  e2eLaneGuard: 'CarControlSP.E2eLaneGuard' = field(default_factory=lambda: CarControlSP.E2eLaneGuard())
+
+  @auto_dataclass
+  class E2eLaneGuard:
+    active: bool = auto_field()
+    alert: bool = auto_field()
 
   @auto_dataclass
   class Param:
