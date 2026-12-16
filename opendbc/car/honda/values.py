@@ -41,6 +41,15 @@ class CarControllerParams:
   STEER_GLOBAL_MIN_SPEED = 3 * CV.MPH_TO_MS
 
   def __init__(self, CP):
+    if CP.carFingerprint == CAR.HONDA_NBOX_2G:
+      # Muse Pilot X: keep the current N-BOX gas ceiling (1300, not the Bosch 1600).
+      # Instance attributes, not the class attributes other Hondas mutate in _get_params,
+      # so parameter generation order cannot leak this table to (or from) another car.
+      # BP[0] stays -0.2: hondacan uses the class BP[0] as the gas/brake switch point,
+      # and [-0.2, 0.3, 1.2, 2.0] gives the identical gas function to the current
+      # [0.0, 0.3, 1.2, 2.0] table without moving that switch point.
+      self.BOSCH_GAS_LOOKUP_BP = [-0.2, 0.3, 1.2, 2.0]
+      self.BOSCH_GAS_LOOKUP_V = [0, 0, 450, 1300]
     if CP.carFingerprint in (CAR.HONDA_CRV, CAR.HONDA_CRV_EU, CAR.ACURA_RDX):
       self.STEER_MAX = 1000  # TODO: determine if there is a dead zone at the top end
     elif CP.carFingerprint in (CAR.ACURA_ILX, CAR.HONDA_CRV_5G, CAR.ACURA_RDX_3G, CAR.ACURA_TLX_2G_MMR, CAR.ACURA_MDX_4G,
@@ -171,7 +180,10 @@ class CAR(Platforms):
     [
       HondaCarDocs("Honda N-Box 2018", "All", min_steer_speed=5.),
     ],
-    CarSpecs(wheelbase=2.520, steerRatio=18.64),
+    # Muse Pilot X: 2020 JF3 inspection values are 930 kg, 560 kg front / 370 kg rear.
+    # This base has no mass field (inertia/tire stiffness are per-mass), so the only
+    # spec that can carry over is centerToFrontRatio = 370/930 = 0.398.
+    CarSpecs(wheelbase=2.520, steerRatio=18.64, centerToFrontRatio=0.398),
     {Bus.pt: 'acura_rdx_2020_can_generated'},
   )
   HONDA_ACCORD = HondaBoschPlatformConfig(

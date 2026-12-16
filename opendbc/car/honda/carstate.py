@@ -2,8 +2,9 @@ import numpy as np
 from collections import defaultdict
 
 from opendbc.can import CANDefine, CANParser
-from opendbc.car import Bus, create_button_events, structs
+from opendbc.car import Bus, DT_CTRL, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
+from opendbc.car.honda.eps_lockout_guard import EpsLockoutGuard
 from opendbc.car.honda.hondacan import CanBus
 from opendbc.car.honda.values import CAR, DBC, STEER_THRESHOLD, HondaFlags, CruiseButtons, CruiseSettings, \
                                                  GearShifter, CarControllerParams
@@ -35,6 +36,9 @@ class CarState(CarStateBase):
     self.brake_error_msg = "HYBRID_BRAKE_ERROR" if CP.flags & HondaFlags.HYBRID else "STANDSTILL"
 
     self.steer_status_values = defaultdict(lambda: "UNKNOWN", can_define.dv["STEER_STATUS"]["STEER_STATUS"])
+
+    # Muse Pilot X: EPS lockout guard, N-BOX only (see eps_lockout_guard.py)
+    self.eps_lockout_guard = EpsLockoutGuard() if CP.carFingerprint == CAR.HONDA_NBOX_2G else None
 
     self.brake_switch_prev = False
     self.brake_switch_active = False
@@ -111,6 +115,12 @@ class CarState(CarStateBase):
     if (self.CP.carFingerprint == CAR.ACURA_MDX_4G) and (steer_status == "TJA_LOW_SPEED_LOCKOUT"):
       ret.steerFaultPermanent = False
       ret.steerFaultTemporary = False
+
+    # Muse Pilot X: the stock logic above does not fault on LOW_SPEED_LOCKOUT, so a
+    # lockout episode at driving speed kept receiving steering requests until the
+    # EPS latched a permanent fault. Treat a sustained episode as a temporary fault.
+    if self.eps_lockout_guard is not None and self.eps_lockout_guard.update(steer_status, ret.vEgo, DT_CTRL):
+      ret.steerFaultTemporary = True
 
     # All Honda EPS cut off slightly above standstill, some much higher
     # Don't alert in the near-standstill range, but alert for per-vehicle configured minimums above that

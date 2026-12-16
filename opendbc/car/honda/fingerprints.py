@@ -14,18 +14,23 @@ FW_VERSIONS = {
   CAR.HONDA_NBOX_2G: {
     (Ecu.vsa, 0x18da28f1, None): [
       b'57114-TTA-J030\x00\x00',
+      b'57114-TTA-J050\x00\x00',  # 2020 JF3 (Muse Pilot X, from current fork)
     ],
     (Ecu.eps, 0x18da30f1, None): [
       b'39990-TTA-J040\x00\x00',
+      b'39990-TTA-J050\x00\x00',  # 2020 JF3 (Muse Pilot X, from current fork)
     ],
     (Ecu.srs, 0x18da53f1, None): [
       b'77959-TTA-N930\x00\x00',
+      b'77959-TTA-J850\x00\x00',  # 2020 JF3 (Muse Pilot X, from current fork)
     ],
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'36802-TTA-J070\x00\x00',
+      b'36802-TTA-J120\x00\x00',  # 2020 JF3 (Muse Pilot X, from current fork)
     ],
     (Ecu.fwdCamera, 0x18dab5f1, None): [
       b'38897-TTA-J010\x00\x00',
+      b'36161-TTA-J230\x00\x00',  # 2020 JF3 (Muse Pilot X, from current fork)
     ],
   },
   CAR.HONDA_ACCORD: {

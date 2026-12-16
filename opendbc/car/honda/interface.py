@@ -35,6 +35,14 @@ class CarInterface(CarInterfaceBase):
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:
     ret.brand = "honda"
 
+    if candidate == CAR.HONDA_NBOX_2G:
+      # Muse Pilot X, lateral only: never take longitudinal control on this car,
+      # whatever AlphaLongitudinalEnabled was carried over in persistent params.
+      # CarParams is regenerated here on every start (the cache only reuses carFw/VIN),
+      # so forcing it here also covers a stale CarParamsCache. Enabling alpha
+      # longitudinal disables CMBS, so this is a code fix, not a parameter default.
+      alpha_long = False
+
     CAN = CanBus(ret, fingerprint)
 
     if ret.flags & HondaFlags.BOSCH:
@@ -51,6 +59,8 @@ class CarInterface(CarInterfaceBase):
       ret.alphaLongitudinalAvailable = not (ret.flags & HondaFlags.BOSCH_CANFD)
       ret.openpilotLongitudinalControl = alpha_long and not (ret.flags & HondaFlags.BOSCH_CANFD)
       ret.pcmCruise = not ret.openpilotLongitudinalControl
+      if candidate == CAR.HONDA_NBOX_2G:
+        ret.alphaLongitudinalAvailable = False
     else:
       ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.hondaNidec)]
       ret.openpilotLongitudinalControl = True
