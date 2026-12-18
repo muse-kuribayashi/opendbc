@@ -88,6 +88,19 @@ class CarInterface(CarInterfaceBase):
 
     if ret.flags & HondaFlags.BOSCH:
       ret.longitudinalActuatorDelay = 0.5 # s
+      if candidate == CAR.HONDA_NBOX_2G:
+        # Muse Pilot X (candidate L2): Bosch cars never receive longitudinal
+        # integral tuning (it is only set in the non-Bosch branch below), so
+        # LongControl runs feedforward-only on this car and a persistent
+        # accel shortfall - e.g. highway drag against a small plan demand -
+        # is never corrected (measured 2026-12-18: set ~90 km/h, speed sank
+        # 74 -> 61 km/h with the plan demand at +0.05..+0.14 and the control
+        # correction term identically zero). Give the N-BOX the same
+        # integral tuning Honda uses for its non-Bosch cars in this file,
+        # so the designed feedback path works. Accel limits, the gas table
+        # and the stop distance are unchanged.
+        ret.longitudinalTuning.kiBP = [0., 5., 35.]
+        ret.longitudinalTuning.kiV = [1.2, 0.8, 0.5]
       if ret.flags & HondaFlags.BOSCH_RADARLESS:
         ret.stopAccel = CarControllerParams.BOSCH_ACCEL_MIN  # stock uses -4.0 m/s^2 once stopped but limited by safety model
     else:
